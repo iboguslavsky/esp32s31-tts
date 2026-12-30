@@ -1,0 +1,82 @@
+menu "Kanti TTS (ESP32-S31)"
+
+    config KANTI_I2S_ENABLE
+        bool "Enable PCM5102 I2S audio output"
+        default y
+        help
+            Enables the 24 kHz 16-bit I2S TX driver (mono duplicated to stereo)
+            backed by a lock-free PSRAM ring buffer for the PCM5102 DAC module.
+
+    menu "PCM5102 I2S Configuration"
+        depends on KANTI_I2S_ENABLE
+
+        config KANTI_I2S_BCLK_GPIO
+            int "I2S BCK (Bit Clock) GPIO"
+            default 4
+            help
+                Connect to PCM5102 BCK pin. Avoid reserved ESP32-S31-Zero pins:
+                GPIO33/34 (USB-C), GPIO60 (WS2812B LED), GPIO61 (BOOT button).
+
+        config KANTI_I2S_WS_GPIO
+            int "I2S LCK / WS (Word Select) GPIO"
+            default 5
+            help
+                Connect to PCM5102 LCK pin. Avoid reserved ESP32-S31-Zero pins:
+                GPIO33/34 (USB-C), GPIO60 (WS2812B LED), GPIO61 (BOOT button).
+
+        config KANTI_I2S_DOUT_GPIO
+            int "I2S DIN (Data Out from ESP32) GPIO"
+            default 6
+            help
+                Connect to PCM5102 DIN pin. Avoid reserved ESP32-S31-Zero pins:
+                GPIO33/34 (USB-C), GPIO60 (WS2812B LED), GPIO61 (BOOT button).
+
+        config KANTI_I2S_RING_KB
+            int "PSRAM PCM ring buffer size (KB)"
+            range 16 4096
+            default 256
+            help
+                Size of the lock-free SPSC mono PCM ring buffer in Octal PSRAM.
+                256 KB holds ~5.4 seconds of 24 kHz 16-bit mono audio.
+
+        config KANTI_I2S_PREBUFFER_MS
+            int "I2S startup prebuffer (ms)"
+            range 0 1000
+            default 120
+            help
+                Buffers this many milliseconds of PCM before starting DMA output
+                on each utterance, avoiding startup underruns while tile 0 finishes.
+                Short utterances (< prebuffer) start immediately on drain().
+
+        config KANTI_I2S_VOLUME_PCT
+            int "Default output volume (0-100%)"
+            range 0 100
+            default 80
+            help
+                Software gain applied in the I2S feeder task to prevent line-level
+                clipping on headphones or powered speakers.
+
+        config KANTI_I2S_PLAY_GREETING
+            bool "Speak a greeting sentence on boot"
+            default y
+            help
+                Synthesizes and plays a short greeting via the PCM5102 on startup
+                before running the checksum benchmark.
+    endmenu
+
+    config KANTI_RUN_BENCHMARK
+        bool "Run 50-sentence checksum and speed benchmark"
+        default y
+        help
+            Runs test/sentences.txt with checksum sink (no I2S delay) to verify
+            bit-exact output against test/expected.txt and measure RTF.
+
+    config KANTI_ENABLE_TICK_YIELD
+        bool "Periodic yield hook for task watchdog friendliness"
+        default n
+        help
+            If you enable CONFIG_ESP_TASK_WDT_EN and compile kt.c with -DKT_TICK,
+            this provides a lightweight kt_tick() hook that calls vTaskDelay(1)
+            periodically so the idle task WDT is fed during long utterances.
+
+endmenu
