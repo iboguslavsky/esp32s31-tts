@@ -2,9 +2,9 @@
 set(R ${CMAKE_CURRENT_LIST_DIR}/../../..)
 set(E ${R}/engine)
 
-idf_component_register(SRCS main.c kt_dual_s31.c pcm5102_i2s.c pie_selftest.c ${E}/kt.c ${E}/g2p.c
+idf_component_register(SRCS main.c kt_dual_s31.c pcm5102_i2s.c pie_selftest.c bt_a2dp_source.c bt_audio.c ${E}/kt.c ${E}/g2p.c
                        INCLUDE_DIRS ${E} .
-                       PRIV_REQUIRES esp_timer esp_psram esp_driver_i2s esp_driver_usb_serial_jtag console
+                       PRIV_REQUIRES esp_timer esp_psram esp_driver_i2s esp_driver_usb_serial_jtag console bt nvs_flash
                        EMBED_TXTFILES ${R}/test/sentences.txt)
 
 option(KANTI_PLAIN_C "Leave the PIE vector unit out, to compare" OFF)
