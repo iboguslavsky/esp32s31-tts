@@ -1,6 +1,6 @@
-# esp32s31-tts
+# esp32s31-tts — Classic Bluetooth A2DP & I2S Neural TTS
 
-Standalone **ESP32-S31** neural text-to-speech firmware powered by **[Kanti AI](https://kantiai.com/)**'s open-source Apache-2.0 engine and weights ([`kantiai/kanti-tts`](https://github.com/kantiai/kanti-tts) — `kt.c` / `g2p.c` / `kt_weights.h`), running on dual-core 320 MHz RISC-V with the PIE vector unit (`xespv2p2`) and 200 MHz Octal PSRAM.
+Standalone **ESP32-S31** neural text-to-speech firmware supporting **both wireless Classic Bluetooth A2DP speakers/headphones and wired PCM5102A I2S DAC output** (switchable live via CLI). Powered by **[Kanti AI](https://kantiai.com/)**'s open-source Apache-2.0 engine and weights ([`kantiai/kanti-tts`](https://github.com/kantiai/kanti-tts) — `kt.c` / `g2p.c` / `kt_weights.h`), running on dual-core 320 MHz RISC-V with the PIE vector unit (`xespv2p2`) and 200 MHz Octal PSRAM.
 
 > This is an independent community project with its own name (per Kanti AI's trademark note) and is not affiliated with or endorsed by Kanti AI. See [NOTICE](NOTICE) and [CMUDICT-LICENSE](CMUDICT-LICENSE) for full attribution.
 
@@ -40,7 +40,22 @@ On ESP32-S31 `chip v0.0`, `esp.vsl.32` in `engine/kt_p4.inc`'s `planes()` produc
 - **Thread-safe wrapper**: FreeRTOS mutex around `kt_say()` (the upstream engine uses static globals).
 - **CMake build toggles**: `-DKANTI_PLAIN_C=ON` (compare against plain C), `-DKANTI_TABLES_IN_FLASH=ON` (use pre-unpacked `kt_tables.h` from `make tables`).
 
-## PCM5102A Wiring (Waveshare ESP32-S31-Zero)
+## Audio Output Options
+
+### 1. Classic Bluetooth A2DP (Wireless)
+
+No extra hardware required — pairs directly with any Classic Bluetooth speaker or headphones using the ESP32-S31 Orca BR/EDR controller + Bluedroid A2DP Source (`24 kHz mono → 44.1 kHz stereo` via Q16.16 linear resampler). At the `tts> ` prompt:
+
+```text
+bt scan             # List nearby Classic BT audio sinks
+bt connect 0        # Pair by scan index (or MAC address) and save to NVS
+out bt              # Switch output to Bluetooth A2DP
+Hello world!        # Speak wirelessly
+```
+
+To switch back to wired audio at any time, run `out i2s`.
+
+### 2. PCM5102A I2S DAC (Wired, Waveshare ESP32-S31-Zero)
 
 | PCM5102A Pin | ESP32-S31-Zero | Notes |
 |---|---|---|
