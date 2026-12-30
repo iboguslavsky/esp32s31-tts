@@ -1,8 +1,10 @@
 # esp32s31-tts
 
-Standalone **ESP32-S31** neural text-to-speech firmware powered by the [Apache-2.0 engine and weights](https://github.com/kantiai/kanti-tts) (`kt.c` / `g2p.c` / `kt_weights.h`), running on dual-core 320 MHz RISC-V with the PIE vector unit (`xespv2p2`) and 200 MHz Octal PSRAM.
+Standalone **ESP32-S31** neural text-to-speech firmware powered by **[Kanti AI](https://kantiai.com/)**'s open-source Apache-2.0 engine and weights ([`kantiai/kanti-tts`](https://github.com/kantiai/kanti-tts) — `kt.c` / `g2p.c` / `kt_weights.h`), running on dual-core 320 MHz RISC-V with the PIE vector unit (`xespv2p2`) and 200 MHz Octal PSRAM.
 
-> This is an independent project with its own name (per the upstream licence note). See [NOTICE](NOTICE) and [CMUDICT-LICENSE](CMUDICT-LICENSE) for attribution.
+> This is an independent community project with its own name (per Kanti AI's trademark note) and is not affiliated with or endorsed by Kanti AI. See [NOTICE](NOTICE) and [CMUDICT-LICENSE](CMUDICT-LICENSE) for full attribution.
+
+![ESP32-S31-Zero and PCM5102A breadboard prototype](docs/prototype.jpg)
 
 ## Measured on Real Hardware
 
@@ -58,6 +60,8 @@ idf.py menuconfig           # Optional: adjust I2S GPIOs, prebuffer, volume
 idf.py -p /dev/ttyACM0 build flash monitor
 ```
 
-## Licence
+## Credits & Licence
 
-Apache-2.0 — see [LICENSE](LICENSE), [NOTICE](NOTICE), and [CMUDICT-LICENSE](CMUDICT-LICENSE).
+- Voice engine, G2P, and weights: **[Kanti AI](https://kantiai.com/)** ([`kantiai/kanti-tts`](https://github.com/kantiai/kanti-tts)), Apache-2.0.
+- Pronunciation dictionary derived from the CMU Pronouncing Dictionary — see [CMUDICT-LICENSE](CMUDICT-LICENSE).
+- Licence: Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
