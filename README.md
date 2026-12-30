@@ -26,9 +26,12 @@ On ESP32-S31 `chip v0.0`, `esp.vsl.32` in `engine/kt_p4.inc`'s `planes()` produc
 ## Features
 
 - **Dual-core hand-off (`main/kt_dual_s31.c`)**: FreeRTOS direct-to-task notifications + C11 atomic acquire/release for RVWMO ordering, double-init guard, and clean teardown.
+- **Classic Bluetooth A2DP Source (`main/bt_a2dp_source.c`, `main/bt_audio.c`)**: Streams wirelessly to any Bluetooth speaker/headphones using the ESP32-S31 Orca BR/EDR controller + Bluedroid A2DP Source (Core 0), with a Q16.16 linear resampler (`24 kHz mono → 44.1 kHz stereo`), 256 KB PSRAM ring buffer, 120 ms prebuffer, 10 ms tail fade-out, and NVS auto-reconnect.
 - **PCM5102A I2S DAC driver (`main/pcm5102_i2s.c`)**: 24 kHz 16-bit mono duplicated to stereo L+R, lock-free 256 KB PSRAM SPSC ring buffer (~5.4 s), 120 ms startup prebuffer, 10 ms tail fade-out, smooth Q15 volume ramping.
 - **Interactive USB-C Serial/JTAG CLI (`linenoise`)**: Instant `tts> ` prompt, 10-entry Up/Down arrow history, line editing, and commands:
-  - `<any text>` — synthesize and speak live
+  - `<any text>` — synthesize and speak live via active output
+  - `out <i2s | bt>` — switch live between wired PCM5102A I2S and Classic BT A2DP
+  - `bt status | scan | connect <mac|idx> | disconnect | forget` — manage Classic BT speaker pairing
   - `tone [hz] [ms]` — play a sine test tone (default 440 Hz, 1500 ms)
   - `vol [0-100]` — get or set live software volume
   - `bench` — run the 50-sentence checksum & RTF benchmark
