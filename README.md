@@ -32,6 +32,7 @@ On ESP32-S31 `chip v0.0`, `esp.vsl.32` in `engine/kt_p4.inc`'s `planes()` produc
   - `<any text>` — synthesize and speak live via active output
   - `out <i2s | bt>` — switch live between wired PCM5102A I2S and Classic BT A2DP
   - `bt status | scan | connect <mac|idx> | disconnect | forget` — manage Classic BT speaker pairing
+  - `chime [on | off]` — toggle optional pre-speech notification chime (E5 → A5)
   - `tone [hz] [ms]` — play a sine test tone (default 440 Hz, 1500 ms)
   - `vol [0-100]` — get or set live software volume
   - `bench` — run the 50-sentence checksum & RTF benchmark

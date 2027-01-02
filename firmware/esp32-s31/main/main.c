@@ -33,7 +33,8 @@ void s31_pie_selftest(void);            /* pie_selftest.c */
 extern const char lines[] __asm__("_binary_sentences_txt_start");
 
 static SemaphoreHandle_t s_kanti_mutex = NULL;
-static bool s_use_bt = false; /* false = PCM5102A I2S, true = Classic BT A2DP */
+static bool s_use_bt = false;       /* false = PCM5102A I2S, true = Classic BT A2DP */
+static bool s_chime_enabled = false; /* optional two-tone chime before spoken phrases */
 
 static int kanti_say_safe(const char *text, uint32_t seed, kt_sink out, void *user) {
     if (!s_kanti_mutex) return -1;
@@ -96,6 +97,43 @@ static void run_benchmark(void) {
     print_mem_stats();
 }
 
+/* Soft two-tone notification chime (E5 -> A5, ~410 ms incl. trailing pause), zero heap. */
+static void play_chime(bool use_bt) {
+    static const double k_pi2 = 6.28318530717958647692;
+    const int sr = PCM5102_SAMPLE_RATE_HZ;
+    const int n1 = (sr * 130) / 1000;   /* 130 ms E5 */
+    const int n2 = (sr * 200) / 1000;   /* 200 ms A5 */
+    const int gap = (sr * 80) / 1000;   /* 80 ms pause before speech */
+    const int total = n1 + n2 + gap;
+    int16_t chunk[KT_HOP];
+    int sent = 0;
+
+    while (sent < total) {
+        int n = total - sent;
+        if (n > KT_HOP) n = KT_HOP;
+        for (int i = 0; i < n; i++) {
+            const int idx = sent + i;
+            double s = 0.0;
+            if (idx < n1) {
+                const double t = (double)idx / sr;
+                const double atk = idx < 120 ? (double)idx / 120.0 : 1.0;
+                const double env = atk * exp(-t * 14.0);
+                s = env * sin(k_pi2 * 659.25 * t);
+            } else if (idx < n1 + n2) {
+                const int j = idx - n1;
+                const double t = (double)j / sr;
+                const double atk = j < 120 ? (double)j / 120.0 : 1.0;
+                const double env = atk * exp(-t * 10.0);
+                s = env * sin(k_pi2 * 880.00 * t);
+            }
+            chunk[i] = (int16_t)(12000.0 * s);
+        }
+        if (use_bt) bt_audio_sink(chunk, n, NULL);
+        else pcm5102_i2s_sink(chunk, n, NULL);
+        sent += n;
+    }
+}
+
 static void speak_live(const char *text, bool i2s_ok, bool bt_ok) {
     const bool use_bt = s_use_bt && bt_ok;
     const bool use_i2s = !use_bt && i2s_ok;
@@ -110,6 +148,7 @@ static void speak_live(const char *text, bool i2s_ok, bool bt_ok) {
             printf("WARNING: BT speaker not connected yet (run 'bt scan' / 'bt connect <mac>')\n");
         }
         bt_audio_reset_stats();
+        if (s_chime_enabled) play_chime(true);
         const int64_t t0 = esp_timer_get_time();
         const int samples = kanti_say_safe(text, 0x5EED1234u, bt_audio_sink, NULL);
         const int64_t work = esp_timer_get_time() - t0;
@@ -125,6 +164,7 @@ static void speak_live(const char *text, bool i2s_ok, bool bt_ok) {
                (unsigned)bt_audio_underruns());
     } else {
         pcm5102_i2s_reset_stats();
+        if (s_chime_enabled) play_chime(false);
         const int64_t t0 = esp_timer_get_time();
         const int samples = kanti_say_safe(text, 0x5EED1234u, pcm5102_i2s_sink, NULL);
         const int64_t work = esp_timer_get_time() - t0;
@@ -234,12 +274,13 @@ static void print_help(void) {
            "  <any text>           Speak via active output (%s)\n"
            "  out <i2s | bt>       Switch output between PCM5102A I2S and Classic BT\n"
            "  bt status|scan|...   scan | connect <mac|idx> | disconnect | forget\n"
+           "  chime [on | off]     Toggle pre-speech notification chime (%s)\n"
            "  tone [hz] [ms]       Play a sine test tone\n"
            "  vol [0-100]          Get or set volume\n"
            "  bench                Run 50-sentence checksum & speed benchmark\n"
            "  mem                  Print internal RAM & PSRAM stats\n"
            "  help                 Show this help\n\n",
-           s_use_bt ? "BT" : "I2S");
+           s_use_bt ? "BT" : "I2S", s_chime_enabled ? "on" : "off");
 }
 
 #define HISTORY_MAX 10
@@ -339,6 +380,14 @@ static void kanti_main_task(void *user) {
                 handle_bt_cmd("status");
             } else if (strncmp(s, "bt ", 3) == 0) {
                 handle_bt_cmd(s + 3);
+            } else if (strcmp(s, "chime") == 0) {
+                printf("chime: %s\n", s_chime_enabled ? "on" : "off");
+            } else if (strcmp(s, "chime on") == 0) {
+                s_chime_enabled = true;
+                printf("chime: on\n");
+            } else if (strcmp(s, "chime off") == 0) {
+                s_chime_enabled = false;
+                printf("chime: off\n");
             } else if (strcmp(s, "tone") == 0 || strncmp(s, "tone ", 5) == 0) {
                 int hz = 440, ms = 1500;
                 if (s[4] == ' ') sscanf(s + 5, "%d %d", &hz, &ms);
